@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -5555,8 +5555,8 @@ function applyTheme(t){
   themeBtn.title = t === 'dark' ? '切换到浅色' : '切换到深色';
   try{ localStorage.setItem('cm-theme', t); }catch(e){}
 }
-let savedTheme = 'dark';
-try{ savedTheme = localStorage.getItem('cm-theme') || 'dark'; }catch(e){}
+let savedTheme = 'light';
+try{ savedTheme = localStorage.getItem('cm-theme') || 'light'; }catch(e){}
 applyTheme(savedTheme);
 themeBtn.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
