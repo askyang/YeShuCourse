@@ -476,6 +476,10 @@
   .role-item.on{background:var(--accent-soft);color:var(--accent-strong)}
   .role-item .who{margin-left:auto;font-size:10.5px;color:var(--muted)}
   .role-item.on .who{color:var(--accent)}
+  /* 管理员：左侧不再放工作空间菜单，改从顶栏账号菜单切换（UI 演示仍保留三端切换） */
+  .userbox{position:relative;cursor:pointer}
+  .user-menu{left:auto;right:0;width:248px;top:calc(100% + 8px)}
+  .user-menu .role-item{white-space:nowrap}
 
   /* 顶栏：主题文字按钮 / 消息角标 / 账号 */
   .theme-btn{
@@ -1621,7 +1625,7 @@
       <div class="txt"><strong>课程管理平台</strong><span id="sideSub">CLASSMGM · 助教</span></div>
     </div>
 
-    <div class="ws-wrap">
+    <div class="ws-wrap" id="wsWrap">
       <button class="workspace" id="wsBtn" type="button" title="切换工作空间">
         <span style="display:flex;align-items:center;gap:7px"><i class="ws-dot"></i><span id="wsName">助教工作空间</span></span>
         <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
@@ -1652,10 +1656,11 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.4a6 6 0 1 1 12 0c0 4 1.2 5.4 1.8 6H4.2C4.8 14.8 6 13.4 6 9.4Z"/><path d="M10 19a2.2 2.2 0 0 0 4 0"/></svg>
           <span class="badge-dot" id="msgCount">1</span>
         </button>
-        <div class="userbox" data-toast="账号菜单：个人中心 / 退出登录">
+        <div class="userbox" id="userBox" data-toast="账号菜单：个人中心 / 退出登录">
           <span class="av letter" id="userAv">D</span>
           <span class="meta"><b id="userName">DT-Dev022@dt.dtx.dev</b><span id="userRole">助教</span></span>
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".5"><path d="m6 9 6 6 6-6"/></svg>
+          <div class="role-menu user-menu" id="roleMenuTop"></div>
         </div>
       </div>
     </header>
@@ -2933,6 +2938,7 @@ function resCard(o){
         (picked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>' : '') + '</span>';
     /* 右上角改为可见性徽标（私有 / 审核中 / 已上架 / 未通过），换封面移到卡片底部操作区 */
     const isStu = state.role === 'stud';
+    const isAdmin = state.role === 'admin';
     const badge = isStu ? '' : pvBadge(i, !!o.pick);
     return '<article class="res-card' + (picked ? ' picked' : '') + (pickable ? ' pickable' : '') +
         (o.pick ? ' has-pk' : '') + (badge ? ' has-ce' : '') + '" data-rd="' + idx + '" title="点开查看：' + i.name + '">' +
@@ -2951,6 +2957,7 @@ function resCard(o){
             '<span class="tag" style="font-size:9.5px">' + dlvNote(i) + '</span>'
           : o.pick
           ? '<button class="btn-flat btn-sm" data-rd="' + idx + '">预览</button>' +
+            (isAdmin ? '<button class="btn-flat btn-sm" data-editres="' + idx + '" title="管理员可直接维护该资源">编辑</button>' : '') +
             (isMine
               ? '<span class="tag" style="font-size:9.5px">已在资源库</span>'
               : '<button class="btn-flat btn-sm" data-sync="' + idx + '">同步</button>')
@@ -2972,7 +2979,8 @@ function rdDetailRows(o){
     : '公开（平台公共资源）';
   const rows = [
     ['资源名称', o.name], ['资源类型', o.t], ['创建人', o.by], ['创建时间', o.time],
-    ['规格信息', o.meta], ['可见性', vis], ['归属', o.mine ? '我的资源库（可维护）' : '系统资源库（只读）']
+    ['规格信息', o.meta], ['可见性', vis], ['归属', o.mine ? '我的资源库（可维护）'
+      : state.role === 'admin' ? '系统资源库（管理员可维护）' : '系统资源库（只读）']
   ];
   return rows.map(r => '<div class="rd-r"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
 }
@@ -3063,13 +3071,16 @@ function rdOverlay(idx){
   const o = RESS[idx];
   if(!o) return '';
   const stu = state.role === 'stud';
+  const adm = state.role === 'admin';
+  /* 管理员与老师同权：平台内任意资源都可换封面 / 编辑 / 下架 */
+  const maint = o.mine || adm;
   const acts = o.t === '课程'
-    ? '<button class="btn btn-primary btn-sm" data-go="#/' + (state.role === 'admin' ? 'cd' : stu ? 's-cd' : 'a-cd') + '?c=' + idx + '">' + ico('arrow') + '进入课程详情</button>'
+    ? '<button class="btn btn-primary btn-sm" data-go="#/' + (adm ? 'cd' : stu ? 's-cd' : 'a-cd') + '?c=' + idx + '">' + ico('arrow') + '进入课程详情</button>'
     : stu
     ? '<span class="tag">' + dlvNote(o) + ' · ' + STU_CLASS.no + '</span>' +
       '<button class="btn btn-primary btn-sm" data-toast="进入学习：' + o.name + '（UI 演示）">' + ico('play') + '开始学习</button>'
-    : o.mine
-    ? pubBtn(idx, 'btn-sm') +
+    : maint
+    ? (o.mine ? pubBtn(idx, 'btn-sm') : '') +
       '<button class="btn btn-sm" data-cover="' + idx + '">' + ico('upload') + '换封面</button>' +
       '<button class="btn btn-sm" data-editres="' + idx + '">' + ico('ruler') + '编辑资源</button>' +
       '<button class="btn btn-sm" style="color:var(--bad)" data-delres="' + idx + '">' + ico('lock') + '删除</button>'
@@ -3084,7 +3095,7 @@ function rdOverlay(idx){
         '<button class="rd-x" data-rdclose title="关闭">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>' + '</button>' +
       '</div>' +
       '<div class="rd-body"><p class="rd-desc">' + o.desc + '</p>' + rdBody(o) + '</div>' +
-      '<div class="rd-foot"><span class="rd-own">' + (o.mine ? '我的资源 · 可维护' : '系统资源 · 只读') +
+      '<div class="rd-foot"><span class="rd-own">' + (o.mine ? '我的资源 · 可维护' : adm ? '系统资源 · 管理员可维护' : '系统资源 · 只读') +
         (pubOf(o) !== 'none' ? ' · ' + PUB_ST[pubOf(o)].t : '') + '</span>' +
         '<span style="flex:1"></span>' +
         acts +
@@ -3269,9 +3280,13 @@ function dlgOverlay(){
     okTxt = '保存封面';
   } else if(d.type === 'delRes'){
     const o = RESS[d.idx] || {};
+    const sys = !o.mine;
     title = '删除资源'; icon = 'lock'; danger = true; okTxt = '确认删除';
-    body = '<p>确定要从<b>我的资源库</b>删除《<b>' + o.name + '</b>》吗？</p>' +
-      '<p style="color:var(--dim)">删除只会移除你在工作台里的这份资源，系统资源库中的原件仍然保留，之后还可以再同步回来。</p>';
+    body = sys
+      ? '<p>确定要从<b>系统资源库</b>下架《<b>' + o.name + '</b>》吗？</p>' +
+        '<p style="color:var(--dim)">管理员可维护平台全部资源：下架后全平台教师的检索与引用列表里不再出现该资源，已下发到班级的副本不受影响（UI 演示，刷新页面可恢复）。</p>'
+      : '<p>确定要从<b>我的资源库</b>删除《<b>' + o.name + '</b>》吗？</p>' +
+        '<p style="color:var(--dim)">删除只会移除你在工作台里的这份资源，系统资源库中的原件仍然保留，之后还可以再同步回来。</p>';
   } else if(d.type === 'addCh'){
     title = '新增章节'; icon = 'plus';
     body = '<div class="fld"><label>章节名称</label><input id="f-name" placeholder="如：第五章 场景联调与验收"></div>' +
@@ -3560,7 +3575,9 @@ function pgResLib(){
   const cntOf = t => RESS.filter(i => i.t === t).length;
   const picked = Object.keys(state.sync || {}).filter(k => state.sync[k] && RESS[k] && !RESS[k].mine);
   return head({title:'系统资源库',
-      sub:'平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。每张卡片右上角都有复选框，勾选后点右上角「同步到我的资源库」，资源就进了自己的工作台（默认每类保留 1 份演示，方便对照）。',
+      sub: state.role === 'admin'
+        ? '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。管理员的工作台本身就是<b>系统工作空间</b>，因此可直接维护平台全部资源：点卡片进详情后可换封面、编辑资源信息或下架；课程进「课程详情」还能维护目录、绑定课件并下发班级。'
+        : '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。每张卡片右上角都有复选框，勾选后点右上角「同步到我的资源库」，资源就进了自己的工作台（默认每类保留 1 份演示，方便对照）。',
       acts:'<button class="btn" data-toast="导出资源清单（UI 演示）">' + ico('upload') + '导出清单</button>' +
         '<button class="btn" data-toast="上传资源：课程 / 案例 / 数据集 / 视频 / 试题 / 3D 模型 / 预训练模型 / 镜像（UI 演示）">' + ico('plus') + '上传资源</button>' +
         '<button class="btn btn-primary" data-sync-all' + (picked.length ? '' : ' disabled style="opacity:.5;cursor:not-allowed"') + '>' +
@@ -5532,6 +5549,18 @@ function applyRole(r, navigate){
   document.getElementById('wsName').textContent = R.label;
   document.getElementById('wsBtn').title = '当前：' + R.label + '（点击切换）';
   document.getElementById('sideSub').textContent = 'CLASSMGM · ' + R.short;
+  /* 管理员工作台本身就是系统工作空间：左侧不再出现工作空间切换，改由顶栏账号菜单承担 */
+  const isAdm = r === 'admin';
+  const wsWrap = document.getElementById('wsWrap');
+  if (wsWrap) wsWrap.style.display = isAdm ? 'none' : '';
+  const um = document.getElementById('roleMenuTop');
+  if (um) { um.innerHTML = isAdm ? roleMenuHTML() : ''; um.classList.remove('on'); }
+  const ub = document.getElementById('userBox');
+  if (ub) {
+    if (isAdm) ub.removeAttribute('data-toast');
+    else ub.setAttribute('data-toast', '账号菜单：个人中心 / 退出登录');
+    ub.title = isAdm ? '账号菜单：切换工作空间 / 个人中心 / 退出登录' : '账号菜单：个人中心 / 退出登录';
+  }
   document.getElementById('userAv').textContent = R.initial;
   document.getElementById('userName').textContent = R.name;
   document.getElementById('userRole').textContent = R.role;
@@ -5653,7 +5682,18 @@ function submitDlg(){
   }
   if(d.type === 'delRes'){
     const o = RESS[d.idx];
-    if(o){ o.mine = false; if(state.sync) delete state.sync[d.idx]; saveMine(); toast('已从我的资源库删除：' + o.name); }
+    if(o){
+      if(!o.mine && state.role === 'admin'){
+        /* 管理员维护系统资源：直接从平台资源库下架（仅本次会话，刷新恢复） */
+        const at = RESS.indexOf(o);
+        if(at > -1) RESS.splice(at, 1);
+        if(state.rd === d.idx) state.rd = null;
+        toastOk('已从系统资源库下架：' + o.name + '（UI 演示，刷新可恢复）');
+      } else {
+        o.mine = false; if(state.sync) delete state.sync[d.idx]; saveMine();
+        toast('已从我的资源库删除：' + o.name);
+      }
+    }
     state.dlg = null; render(); return;
   }
   if(d.type === 'repUp'){
@@ -6449,8 +6489,17 @@ document.getElementById('wsBtn').addEventListener('click', e => {
   e.stopPropagation();
   document.getElementById('roleMenu').classList.toggle('on');
 });
+/* 顶栏账号菜单：管理员在这里切换工作空间 */
+document.getElementById('userBox').addEventListener('click', e => {
+  if (e.target.closest('[data-role]')) return;
+  const m = document.getElementById('roleMenuTop');
+  if (!m || !m.innerHTML.trim()) return;
+  e.stopPropagation();
+  m.classList.toggle('on');
+});
 document.addEventListener('click', e => {
   if (!e.target.closest('.ws-wrap')) document.getElementById('roleMenu').classList.remove('on');
+  if (!e.target.closest('#userBox')) document.getElementById('roleMenuTop').classList.remove('on');
 });
 
 let savedRole = 'asst';
