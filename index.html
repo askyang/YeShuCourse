@@ -731,6 +731,26 @@
   .rc .pv.ok{background:rgba(14,159,110,.92);border-color:rgba(14,159,110,.92)}
   .rc .pv.warn{background:rgba(199,119,0,.94);border-color:rgba(199,119,0,.94)}
   .rc .pv.bad{background:rgba(214,48,49,.94);border-color:rgba(214,48,49,.94)}
+  /* 广场审核列表：资源缩略图 */
+  .pv-cell{display:flex;align-items:center;gap:10px;min-width:0}
+  .pv-thumb{position:relative;flex:0 0 auto;width:46px;height:46px;border-radius:10px;overflow:hidden;
+    display:grid;place-items:center;color:#fff;background-size:cover;background-position:center;
+    box-shadow:0 2px 8px rgba(8,6,40,.18)}
+  .pv-thumb svg{width:18px;height:18px;opacity:.92}
+  .pv-thumb::after{content:'';position:absolute;inset:0;background:linear-gradient(140deg,rgba(10,8,44,.15),rgba(10,8,44,.55))}
+  .pv-thumb svg{position:relative;z-index:1}
+  .pv-nm{display:block;font-weight:600;color:var(--text);line-height:1.5}
+  /* 申请公开：三步流程条 */
+  .pub-flow{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+  .pub-flow span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;border:1px dashed var(--line-2)}
+  .pub-flow span b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;
+    background:var(--accent-soft);color:var(--accent-strong);font-size:10px}
+  .pub-flow i{flex:1;min-width:16px;height:1px;background:var(--line-2)}
+  /* 详情弹层：公开申请状态条 */
+  .rd-pub{display:flex;gap:8px;align-items:flex-start;margin:0 0 14px;padding:9px 12px;border-radius:10px;
+    background:var(--surface-2);border:1px solid var(--line-2);font-size:11.5px;line-height:1.8;color:var(--text-2)}
+  .rd-pub svg{width:14px;height:14px;flex:0 0 auto;margin-top:3px;color:var(--muted)}
+  .rd-pub b{color:var(--text)}
   .cd-cover.has-img::before{background:linear-gradient(180deg,rgba(6,4,32,.12) 0%,rgba(6,4,32,.36) 46%,rgba(6,4,32,.82) 100%)}
   .cd-cover.has-img::after{opacity:0}
   .cd-cover.has-img{background-size:cover;background-position:center}
@@ -1721,7 +1741,8 @@ const ico = (n, c) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const NAV_ADMIN = [
   { group:'', items:[ {id:'dash', name:'工作台', icon:'dash', route:'#/dash'} ] },
   { group:'资源中心', items:[
-    {id:'lib', name:'系统资源库', icon:'tree', route:'#/lib'}
+    {id:'lib', name:'系统资源库', icon:'tree', route:'#/lib'},
+    {id:'review', name:'资源广场审核', icon:'shield', route:'#/review', hot:1}
   ]},
   { group:'教学管理', items:[
     {id:'demand', name:'需求与立项', icon:'demand', route:'#/demand'},
@@ -2037,19 +2058,27 @@ function pgDash(){
     '<div class="c-foot">' + ico('user') + '<span>讲师 ' + c.teacher + '</span>' +
     '<span class="acts"><button class="btn btn-flat btn-sm" data-go="#/course">管理课程</button></span></div></div>').join('');
 
-  const todo = table(
-    [{t:'待办事项'},{t:'来源'},{t:'时间',w:'130px'},{t:'状态',w:'100px'},{t:'操作',w:'90px'}],
-    [
+  const todoRows = [
       ['<span class="strong">审核学员名单变更 BG-2026-0127</span><span class="sub-line">XA-2026-001 · 新增 2 人</span>','变更申请','今天 10:24',pill('待审批'),'<button class="btn-flat btn-sm" data-go="#/change">处理</button>'],
       ['<span class="strong">试卷《控制指令与状态反馈 · 单元测验》待审核</span><span class="sub-line">提交人：孙微湖</span>','试卷管理','今天 09:40',pill('待审核'),'<button class="btn-flat btn-sm" data-go="#/paper">处理</button>'],
       ['<span class="strong">连续缺勤预警 · 陈思远</span><span class="sub-line">连续 3 个课次未打卡</span>','学情看板','昨天 09:10',pill('待认领'),'<button class="btn-flat btn-sm" data-go="#/learn">处理</button>'],
       ['<span class="strong">XA-2026-003 班级待配课</span><span class="sub-line">建班完成，尚未确认配课清单</span>','班级管理','12-20 16:02',pill('待配课'),'<button class="btn-flat btn-sm" data-go="#/plan">处理</button>']
-    ]);
+    ];
+  const pendPub = pubPending();
+  if(pendPub.length){
+    todoRows.unshift(['<span class="strong">资源公开申请待审核 · ' + pendPub.length + ' 份</span>' +
+      '<span class="sub-line">' + (pendPub[0].pubBy || pendPub[0].by) + ' 提交：' + pendPub[0].t + '《' + pendPub[0].name + '》</span>',
+      '资源广场审核', (pendPub[0].pubAt || '').slice(5) || '今天', pill('待审核'),
+      '<button class="btn-flat btn-sm" data-go="#/review">处理</button>']);
+  }
+  const todo = table(
+    [{t:'待办事项'},{t:'来源'},{t:'时间',w:'130px'},{t:'状态',w:'100px'},{t:'操作',w:'90px'}],
+    todoRows);
 
   return head({title:'工作台', sub:'欢迎回来，周正杨。今天是 2026 年 12 月 23 日 星期三。',
       acts:'<button class="btn" data-toast="已刷新工作台数据">' + ico('sync') + '刷新</button>'}) +
     hero + kpi + quick +
-    '<div class="card"><div class="card-h"><h3>今日待办</h3><span class="hint">共 7 项 · 按优先级排序</span></div>' +
+    '<div class="card"><div class="card-h"><h3>今日待办</h3><span class="hint">共 ' + todoRows.length + ' 项 · 按优先级排序</span></div>' +
     todo + pager(7) + '</div>' +
     schedule +
     '<div class="card"><div class="card-h"><h3>课程空间</h3><a class="btn-flat btn-sm" href="#/course">全部课程 ›</a></div>' +
@@ -2771,7 +2800,7 @@ const RES_TYPES = ['全部','课程','场景案例','数据集','视频','试题
 const RESS = [
   {t:'课程', name:'具身智能机器人本体操作与场景部署', desc:'覆盖本体认知、遥操作数采、策略训练到真机场景联调的完整链路，含 12 章与 4 类真机工位。', by:'孙微湖', time:'2026-11-12', meta:'12 章 · 48 学时', cv:'cv1', icon:'book', lv:'初级', mine:true},
   {t:'场景案例', name:'城市管廊四足巡检作业案例', desc:'山猫 M20s 搭载睿尔曼七轴臂的巡检任务包：路径规划、缺陷识别与异常处置全流程。', by:'马俊杰', time:'2026-11-20', meta:'6 个任务 · 管廊工位', cv:'cv6', icon:'folder', mine:true},
-  {t:'数据集', name:'UMI 人手操作轨迹数据集 v2', desc:'12,480 条 UMI 手持采集轨迹，含抓取成功标记与相机内参，可直接用于策略训练。', by:'周云开', time:'2026-12-02', meta:'12,480 条 · 3.6 GB', cv:'cv5', icon:'chart', mine:true},
+  {t:'数据集', name:'UMI 人手操作轨迹数据集 v2', desc:'12,480 条 UMI 手持采集轨迹，含抓取成功标记与相机内参，可直接用于策略训练。', by:'周云开', time:'2026-12-02', meta:'12,480 条 · 3.6 GB', cv:'cv5', icon:'chart', mine:true, pub:'pending', pubBy:'周云开', pubAcc:'DT-Dev021', pubAt:'2026-12-23 09:40', pubMsg:'已在 XA-2026-002 班用于策略训练实验两个轮次，采集规范、质检脚本与字段说明齐全，希望开放给其它班级复用。'},
   {t:'视频', name:'Kuavo 5 双足行走真机联调实录', desc:'从关节零位校准到步态参数整定的真机联调全程记录，含安全操作提示。', by:'孙微湖', time:'2026-11-28', meta:'26 分钟 · 1080P', cv:'cv4', icon:'play', mine:false},
   {t:'试题', name:'具身智能机器人装调与运维题库（160 题）', desc:'覆盖本体装调、通信链路、遥操作数采与故障处置四个方向，支持按知识点组卷。', by:'马俊杰', time:'2026-12-08', meta:'160 题 · 4 个知识点', cv:'cv7', icon:'paper', mine:true},
   {t:'3D模型', name:'Kuavo 5 人形机器人整机模型（含关节）', desc:'可分解整机模型，含 28 个关节层级与运动约束，用于拆装教学与仿真导入。', by:'周云开', time:'2026-10-30', meta:'glTF · 48 MB', cv:'cv2', icon:'cpu', mine:true},
@@ -2813,6 +2842,10 @@ function saveNewRes(){
 function todayStr(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function nowHM(){
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 try{
   const sv = JSON.parse(localStorage.getItem('cm-mine2') || 'null');
@@ -2881,6 +2914,41 @@ function pvBadge(i, inLib){
   const m = map[st] || map.none;
   return '<span class="pv ' + m.cls + '" title="' + m.tip + '">' + m.t + '</span>';
 }
+
+/* ---------- 公开申请单：提交人 / 提交时间 / 公开说明，随本机保存 ---------- */
+function pubPending(){ return RESS.filter(o => pubOf(o) === 'pending'); }
+/* 平台公共资源池：系统原生的资源 + 老师申请后审核通过的资源（全平台教师可见、可检索与引用） */
+function pubPool(){ return RESS.filter(o => !o.mine || pubOf(o) === 'pub'); }
+function pubRec(o){
+  return pubOf(o) === 'pending' ? '待审核' : pubOf(o) === 'pub' ? '已通过' : '已退回';
+}
+/* 提交人展示：老师工作空间用实名 + 工号，管理员用姓名 */
+function pubWho(){
+  const R = ROLES[state.role];
+  if(state.role === 'asst') return {name:'孙微湖', acc:'DT-Dev022', role:'助教'};
+  if(state.role === 'stud') return {name:R.name, acc:'learner-xa-001', role:'学员'};
+  return {name:R.name, acc:R.sub || R.name, role:'管理员'};
+}
+function savePub(){
+  try{
+    const m = {};
+    RESS.forEach(r => {
+      const st = pubOf(r);
+      if(st !== 'none') m[r.name] = {st:st, by:r.pubBy || r.by || '', acc:r.pubAcc || '', at:r.pubAt || r.time || '', msg:r.pubMsg || '', note:r.pubNote || ''};
+    });
+    localStorage.setItem('cm-pubreq', JSON.stringify(m));
+  }catch(e){}
+}
+try{
+  const sv = JSON.parse(localStorage.getItem('cm-pubreq') || 'null');
+  if(sv && typeof sv === 'object') RESS.forEach(r => {
+    const v = sv[r.name];
+    if(v && ['pending','pub','reject'].indexOf(v.st) >= 0){
+      r.pub = v.st; r.pubBy = v.by || ''; r.pubAcc = v.acc || ''; r.pubAt = v.at || '';
+      if(v.msg) r.pubMsg = v.msg; if(v.note) r.pubNote = v.note;
+    }
+  });
+}catch(e){}
 
 /* ---------- 封面：按资源名字生成（类型艺术底图 + 名字哈希的色相 / 构图 + 名字排版） ----------
    底图 9 张按资源类型绑定，均已上传到平台托管存储（长期有效，非外链图床）；色相与对象位置由名字算出，
@@ -2982,6 +3050,11 @@ function rdDetailRows(o){
     ['规格信息', o.meta], ['可见性', vis], ['归属', o.mine ? '我的资源库（可维护）'
       : state.role === 'admin' ? '系统资源库（管理员可维护）' : '系统资源库（只读）']
   ];
+  if(pubOf(o) !== 'none'){
+    rows.push(['公开申请', pubRec(o) + ' · ' + (o.pubBy || o.by) + ' ' + (o.pubAt || o.time)]);
+    if(o.pubMsg) rows.push(['公开说明', o.pubMsg]);
+    if(pubOf(o) === 'reject' && o.pubNote) rows.push(['退回原因', o.pubNote]);
+  }
   return rows.map(r => '<div class="rd-r"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
 }
 function rdBody(o){
@@ -3074,13 +3147,18 @@ function rdOverlay(idx){
   const adm = state.role === 'admin';
   /* 管理员与老师同权：平台内任意资源都可换封面 / 编辑 / 下架 */
   const maint = o.mine || adm;
+  /* 管理员在详情里就能审：待审核的申请单直接给通过 / 退回 */
+  const reviewActs = (adm && pubOf(o) === 'pending')
+    ? '<button class="btn btn-primary btn-sm" data-pubok="' + idx + '">' + ico('check') + '通过审核</button>' +
+      '<button class="btn btn-sm" style="color:var(--bad)" data-pubno="' + idx + '">' + ico('lock') + '退回</button>'
+    : '';
   const acts = o.t === '课程'
-    ? '<button class="btn btn-primary btn-sm" data-go="#/' + (adm ? 'cd' : stu ? 's-cd' : 'a-cd') + '?c=' + idx + '">' + ico('arrow') + '进入课程详情</button>'
+    ? reviewActs + '<button class="btn btn-primary btn-sm" data-go="#/' + (adm ? 'cd' : stu ? 's-cd' : 'a-cd') + '?c=' + idx + '">' + ico('arrow') + '进入课程详情</button>'
     : stu
     ? '<span class="tag">' + dlvNote(o) + ' · ' + STU_CLASS.no + '</span>' +
       '<button class="btn btn-primary btn-sm" data-toast="进入学习：' + o.name + '（UI 演示）">' + ico('play') + '开始学习</button>'
     : maint
-    ? (o.mine ? pubBtn(idx, 'btn-sm') : '') +
+    ? reviewActs + (o.mine && !reviewActs ? pubBtn(idx, 'btn-sm') : '') +
       '<button class="btn btn-sm" data-cover="' + idx + '">' + ico('upload') + '换封面</button>' +
       '<button class="btn btn-sm" data-editres="' + idx + '">' + ico('ruler') + '编辑资源</button>' +
       '<button class="btn btn-sm" style="color:var(--bad)" data-delres="' + idx + '">' + ico('lock') + '删除</button>'
@@ -3094,7 +3172,15 @@ function rdOverlay(idx){
           '<span class="rd-sub">' + o.by + ' · ' + o.time + ' · ' + o.meta + '</span></div>' +
         '<button class="rd-x" data-rdclose title="关闭">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>' + '</button>' +
       '</div>' +
-      '<div class="rd-body"><p class="rd-desc">' + o.desc + '</p>' + rdBody(o) + '</div>' +
+      '<div class="rd-body"><p class="rd-desc">' + o.desc + '</p>' +
+        (pubOf(o) !== 'none'
+          ? '<div class="rd-pub">' + ico('upload') + '<span><b>' + pubRec(o) + '</b> · 提交人 ' +
+            (o.pubBy || o.by) + (o.pubAcc ? '（' + o.pubAcc + '）' : '') + ' · ' + (o.pubAt || o.time) +
+            (o.pubMsg ? '<br>公开说明：' + o.pubMsg : '') +
+            (pubOf(o) === 'reject' && o.pubNote ? '<br>退回原因：' + o.pubNote : '') +
+            (pubOf(o) === 'pub' ? '<br>已在平台公共资源池：全平台教师在系统资源库都能检索、引用与挂载。' : '') +
+            '</span></div>'
+          : '') + rdBody(o) + '</div>' +
       '<div class="rd-foot"><span class="rd-own">' + (o.mine ? '我的资源 · 可维护' : adm ? '系统资源 · 管理员可维护' : '系统资源 · 只读') +
         (pubOf(o) !== 'none' ? ' · ' + PUB_ST[pubOf(o)].t : '') + '</span>' +
         '<span style="flex:1"></span>' +
@@ -3235,7 +3321,27 @@ function dlgOverlay(){
   }
   let body = '', okTxt = '确定', danger = false, icon = 'ruler', title = '';
 
-  if(d.type === 'editRes'){
+  if(d.type === 'pubApply'){
+    const o = RESS[d.idx] || {};
+    const who = pubWho();
+    title = '申请公开到广场 · ' + (o.name || ''); icon = 'upload';
+    body = '<div class="rd-kpi" style="margin:0 0 12px">' +
+        '<div class="rk"><span>资源类型</span><b>' + (o.t || '—') + '</b><em>' + (o.meta || '') + '</em></div>' +
+        '<div class="rk"><span>提交人</span><b>' + who.name + '</b><em>' + who.role + ' · ' + who.acc + '</em></div>' +
+      '</div>' +
+      '<div class="fld"><label>公开说明（选填，会展示给管理员审核）</label>' +
+        '<textarea id="f-pubmsg" placeholder="例如：课程已用于 XA-2026-001 班两轮授课，目录与课件齐全，实验指导书可复用">' + (o.pubMsg || '') + '</textarea></div>' +
+      '<div class="pub-flow"><span><b>1</b> 提交申请</span><i></i><span><b>2</b> 管理员审核</span><i></i><span><b>3</b> 进入公共资源池</span></div>' +
+      '<p class="up-note">提交后资源进入「审核中」：只有你自己可见，管理员会在「资源广场审核」看到这份申请单。审核通过后资源进入<b>平台公共资源池</b>，全平台教师在系统资源库都能检索、引用与挂载；未通过会标记「审核未通过」，可补充简介后重新提交。</p>';
+    okTxt = '提交申请';
+  } else if(d.type === 'pubReject'){
+    const o = RESS[d.idx] || {};
+    title = '退回公开申请 · ' + (o.name || ''); icon = 'lock'; danger = true; okTxt = '确认退回';
+    body = '<p>确定把《<b>' + o.name + '</b>》的公开申请退回给 <b>' + (o.pubBy || o.by || '提交老师') + '</b> 吗？</p>' +
+      '<div class="fld"><label>退回原因（选填，老师会看到）</label>' +
+        '<textarea id="f-pubno" placeholder="例如：简介与规格不完整，请补充适用范围、数据规模与更新说明"></textarea></div>' +
+      '<p style="color:var(--dim);font-size:11px;line-height:1.7;margin:2px 0 0">退回后资源仍是老师自己的私有资源，不会进入公共资源池；老师补充后可再次提交。</p>';
+  } else if(d.type === 'editRes'){
     const o = RESS[d.idx] || {};
     title = '编辑' + (o.t || '资源') + '信息'; icon = 'ruler';
     body = '<div class="fld"><label>资源名称</label><input id="f-name" value="' + (o.name || '') + '"></div>' +
@@ -3562,8 +3668,10 @@ function pgResLib(){
   const sort = state.tab.libSort || '最近更新';
   const q = (state.q || '').trim();
   const lv = state.tab.libLv || '所有课程';
-  const cntLv = l => l === '所有课程' ? RESS.filter(i => i.t === '课程').length : RESS.filter(i => i.t === '课程' && i.lv === l).length;
-  let list = RESS.filter(i => tab === '全部' || i.t === tab)
+  /* 系统资源库＝平台公共资源池：平台原生资源 + 老师申请后审核通过的资源 */
+  const pool = pubPool();
+  const cntLv = l => l === '所有课程' ? pool.filter(i => i.t === '课程').length : pool.filter(i => i.t === '课程' && i.lv === l).length;
+  let list = pool.filter(i => tab === '全部' || i.t === tab)
     .filter(i => by === '全部' || i.by === by)
     .filter(i => !q || (i.name + i.desc + i.by + i.meta + (i.lv || '') + i.t).indexOf(q) >= 0)
     /* 级别筛选只针对课程：选了级别就只看该级别课程，未选级别则全部类型都显示 */
@@ -3572,18 +3680,19 @@ function pgResLib(){
     ? a.name.localeCompare(b.name, 'zh')
     : b.time.localeCompare(a.time));
   const mine = RESS.filter(i => i.mine).length;
-  const cntOf = t => RESS.filter(i => i.t === t).length;
+  const cntOf = t => pool.filter(i => i.t === t).length;
   const picked = Object.keys(state.sync || {}).filter(k => state.sync[k] && RESS[k] && !RESS[k].mine);
+  const pubCnt = RESS.filter(i => i.mine && pubOf(i) === 'pub').length;
   return head({title:'系统资源库',
       sub: state.role === 'admin'
-        ? '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。管理员的工作台本身就是<b>系统工作空间</b>，因此可直接维护平台全部资源：点卡片进详情后可换封面、编辑资源信息或下架；课程进「课程详情」还能维护目录、绑定课件并下发班级。'
-        : '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。每张卡片右上角都有复选框，勾选后点右上角「同步到我的资源库」，资源就进了自己的工作台（默认每类保留 1 份演示，方便对照）。',
+        ? '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。资源库＝<b>平台公共资源池</b>：平台原生资源 + 老师申请后审核通过的资源。管理员的工作台本身就是<b>系统工作空间</b>，可直接维护池内全部资源；老师在「我的资源」里点「申请公开到广场」的申请，到「资源广场审核」逐条审。'
+        : '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。这里只放<b>公共资源池</b>的内容：平台原生资源 + 其它老师申请后审核通过的资源。每张卡片右上角有复选框，勾选后点「同步到我的资源库」即进入自己的工作台；自己想分享的资源，在「我的资源」里点「申请公开到广场」，管理员审核通过后就进到这里，全平台老师都能用。',
       acts:'<button class="btn" data-toast="导出资源清单（UI 演示）">' + ico('upload') + '导出清单</button>' +
         '<button class="btn" data-toast="上传资源：课程 / 案例 / 数据集 / 视频 / 试题 / 3D 模型 / 预训练模型 / 镜像（UI 演示）">' + ico('plus') + '上传资源</button>' +
         '<button class="btn btn-primary" data-sync-all' + (picked.length ? '' : ' disabled style="opacity:.5;cursor:not-allowed"') + '>' +
           ico('sync') + '同步到我的资源库' + (picked.length ? '（' + picked.length + '）' : '') + '</button>'}) +
     stats([
-      {lb:'资源总量', vl:String(RESS.length), unit:'项', dt:'覆盖 8 个资源类型'},
+      {lb:'资源总量', vl:String(pool.length), unit:'项', dt:'覆盖 8 个资源类型'},
       {lb:'我的资源', vl:String(mine), unit:'项', dt:'可编辑 / 下线 / 删除'},
       {lb:'本月新增', vl:'4', unit:'项', dt:'较上月 <b>+2</b>'},
       {lb:'已引用班级', vl:'6', unit:'个', dt:'累计引用 12 次'}
@@ -3613,6 +3722,62 @@ function pgResLib(){
     (list.length
       ? '<div class="res-grid">' + list.map(resCard({editable:true, pick:true})).join('') + '</div>'
       : '<div class="card"><div class="none-i"><span class="ni">' + ico('search') + '</span><div>没有匹配的资源，试试换个类型或关键词</div></div></div>');
+}
+
+/* ---------------- 资源广场审核（管理员）：老师申请 → 管理员审核 → 进入公共资源池 ---------------- */
+function pgPubReview(){
+  const tab = state.tab.pubTab || '待审核';
+  const q = (state.q || '').trim();
+  const all = RESS.map((o, i) => ({o:o, i:i})).filter(x => pubOf(x.o) !== 'none')
+    .sort((a, b) => (pubOf(b.o) === 'pending' ? 1 : 0) - (pubOf(a.o) === 'pending' ? 1 : 0) ||
+      String(b.o.pubAt || '').localeCompare(String(a.o.pubAt || '')));
+  const cnt = { '待审核':0, '已通过':0, '已退回':0 };
+  all.forEach(x => { cnt[pubRec(x.o)] = (cnt[pubRec(x.o)] || 0) + 1; });
+  const list = all.filter(x => pubRec(x.o) === tab)
+    .filter(x => !q || (x.o.name + (x.o.pubBy || x.o.by) + x.o.t + (x.o.pubMsg || '')).indexOf(q) >= 0);
+  const rows = list.map(x => {
+    const o = x.o, st = pubRec(o);
+    return [
+      '<div class="pv-cell"><span class="pv-thumb ' + o.cv + (o.img ? ' has-img' : '') + '"' +
+        (o.img ? ' style="background-image:url(\'' + o.img + '\')"' : '') + '>' + ico(o.icon) + '</span>' +
+        '<span><b class="pv-nm">' + o.name + '</b><span class="sub-line">' + o.t + ' · ' + o.meta + '</span></span></div>',
+      '<b>' + (o.pubBy || o.by || '—') + '</b><span class="sub-line">助教 · ' + (o.pubAcc || 'DT-Dev022') + '</span>',
+      o.pubAt || o.time || '—',
+      o.pubMsg ? o.pubMsg : '<span style="color:var(--dim)">未填写</span>',
+      pill(st, st === '已通过' ? 'green' : st === '待审核' ? 'amber' : 'red'),
+      '<div class="cell-acts">' +
+        '<button class="btn-flat btn-sm" data-rd="' + x.i + '">查看</button>' +
+        (st === '待审核'
+          ? '<button class="btn-flat btn-sm" style="color:var(--accent-strong)" data-pubok="' + x.i + '">通过</button>' +
+            '<button class="btn-flat btn-sm" style="color:var(--bad)" data-pubno="' + x.i + '">退回</button>'
+          : st === '已通过'
+          ? '<button class="btn-flat btn-sm" data-toast="已在公共资源池：全平台教师在系统资源库都能检索、引用与挂载">已入池</button>'
+          : '<button class="btn-flat btn-sm" data-toast="已退回给提交老师：老师可补充说明后重新提交">已退回</button>') +
+      '</div>'
+    ];
+  });
+  return head({title:'资源广场审核',
+      sub:'老师在「我的资源」里点「申请公开到广场」后，申请单会进到这里：能看到是<b>哪个老师</b>提交的<b>哪份资源</b>、什么时间提交、附了哪些公开说明。点「查看」进详情按内容审核，点「通过」资源就进入<b>平台公共资源池</b>，之后全平台教师在系统资源库都能检索、引用、挂载到课程；点「退回」老师会看到未通过标记，可补充后重新提交。',
+      acts:'<button class="btn" data-toast="导出审核记录（UI 演示）">' + ico('upload') + '导出记录</button>' +
+        '<button class="btn btn-primary" data-go="#/lib">' + ico('tree') + '去系统资源库</button>'}) +
+    stats([
+      {lb:'待审核', vl:String(cnt['待审核']), unit:'份', dt: cnt['待审核'] ? '审核通过后进入公共资源池' : '暂无积压', hot: cnt['待审核'] > 0},
+      {lb:'已通过入池', vl:String(cnt['已通过']), unit:'份', dt:'全平台教师可见'},
+      {lb:'已退回', vl:String(cnt['已退回']), unit:'份', dt:'老师可补充后重提'},
+      {lb:'公共资源池', vl:String(pubPool().length), unit:'项', dt:'平台原生 + 审核通过'}
+    ]) +
+    '<div class="filters">' +
+      seg([{k:'待审核', t:'待审核', c:cnt['待审核']}, {k:'已通过', t:'已通过', c:cnt['已通过']},
+           {k:'已退回', t:'已退回', c:cnt['已退回']}], tab, 'pubTab') +
+      searchBox('资源名 / 提交老师 / 说明关键词') +
+      '<button class="btn" data-toast="已按条件查询">查询</button>' +
+      '<span style="margin-left:auto;color:var(--muted);font-size:11.5px">审核通过即写入公共资源池，不复制文件：老师后续更新内容，引用处同步生效</span></div>' +
+    (rows.length
+      ? '<div class="card">' + table([{t:'申请资源', w:'280px'}, {t:'提交人', w:'150px'}, {t:'提交时间', w:'140px'},
+          {t:'公开说明'}, {t:'状态', w:'100px'}, {t:'操作', w:'180px'}], rows) + '</div>'
+      : '<div class="card"><div class="none-i"><span class="ni">' + ico('check') + '</span><div>' +
+          (tab === '待审核' ? '当前没有待审核的公开申请。老师在自己的工作台点「申请公开到广场」后，会实时出现在这里。'
+            : '这个状态下还没有记录。') + '</div></div></div>');
 }
 
 /* ---------------- 图表数据 ---------------- */
@@ -5475,7 +5640,7 @@ const PAGES = {
   'a-assess':pgAAssess, 'a-msg':pgMessages, 'a-cd':pgCourseDetail, cd:pgCourseDetail,
   'a-new':pgNewRes,
   's-dash':pgSDash, 's-res':pgSRes, 's-sched':pgSSched, 's-msg':pgSMsg, 's-cd':pgCourseDetail,
-  lib:pgResLib, 'a-lib':pgResLib
+  lib:pgResLib, 'a-lib':pgResLib, review:pgPubReview
 };
 const NAMES = {};
 [NAV_ADMIN, NAV_ASST, NAV_STUD].forEach(nav => nav.forEach(g => g.items.forEach(i => { NAMES[i.id] = i.name; })));
@@ -5530,11 +5695,15 @@ function roleMenuHTML(){
   }).join('') + '<div style="padding:7px 9px 5px;font-size:10.5px;color:var(--dim);line-height:1.6">切换工作空间即切换功能菜单与数据范围（UI 演示）</div>';
 }
 function navHTML(){
+  const pend = pubPending().length;
   return ROLES[state.role].nav.map(g =>
     (g.group ? '<div class="nav-group">' + g.group + '</div>' : '') +
-    g.items.map(i => '<a class="nav-item" href="' + i.route + '" data-route="' + i.route + '" title="' + i.name + '">' +
-      ico(i.icon) + '<span>' + i.name + '</span>' +
-      (i.badge ? '<span class="badge' + (i.hot ? ' hot' : '') + '">' + i.badge + '</span>' : '') + '</a>').join('')
+    g.items.map(i => {
+      const bd = i.id === 'review' ? (pend ? String(pend) : '') : i.badge;
+      return '<a class="nav-item" href="' + i.route + '" data-route="' + i.route + '" title="' + i.name + '">' +
+        ico(i.icon) + '<span>' + i.name + '</span>' +
+        (bd ? '<span class="badge' + (i.hot ? ' hot' : '') + '">' + bd + '</span>' : '') + '</a>';
+    }).join('')
   ).join('');
 }
 function applyRole(r, navigate){
@@ -5570,6 +5739,8 @@ function applyRole(r, navigate){
   document.getElementById('roleMenu').innerHTML = roleMenuHTML();
   document.getElementById('roleMenu').classList.remove('on');
   try{ localStorage.setItem('cm-role', r); }catch(e){}
+  /* 切换工作空间时关掉上一端残留的详情弹层 / 弹窗 / 最大化，避免串场 */
+  state.rd = null; state.dlg = null; state.mx = null; state.fs = null;
   if (navigate) { location.hash = '#/' + R.home; }
   render();
 }
@@ -5642,6 +5813,29 @@ function submitDlg(){
   const tr = d.ci != null ? treeOf(d.ci) : treeOf(curCi());
   const nm = val('f-name');
 
+  if(d.type === 'pubApply'){
+    const o = RESS[d.idx];
+    if(!o){ state.dlg = null; render(); return; }
+    o.pub = 'pending';
+    const who = pubWho();
+    o.pubBy = who.name; o.pubAcc = who.acc;
+    o.pubAt = todayStr() + ' ' + nowHM();
+    o.pubMsg = val('f-pubmsg');
+    savePub();
+    state.dlg = null; render();
+    toastOk('已提交公开申请：《' + o.name + '》（管理员在「资源广场审核」通过后进入公共资源池）');
+    return;
+  }
+  if(d.type === 'pubReject'){
+    const o = RESS[d.idx];
+    if(!o){ state.dlg = null; render(); return; }
+    o.pub = 'reject';
+    o.pubNote = val('f-pubno');
+    savePub();
+    state.dlg = null; render();
+    toast('已退回：《' + o.name + '》（' + (o.pubBy || '提交老师') + ' 可补充后重新提交）');
+    return;
+  }
   if(d.type === 'editRes'){
     const o = RESS[d.idx];
     if(!o) { state.dlg = null; render(); return; }
@@ -6104,12 +6298,33 @@ document.addEventListener('click', e => {
     const st = pubOf(o);
     if(st === 'pub'){ toast('这门资源已在资源广场公开'); return; }
     if(st === 'pending'){
-      o.pub = 'none'; saveMine(); render();
+      o.pub = 'none'; o.pubAt = ''; o.pubMsg = ''; savePub(); saveMine(); render();
       toast('已撤回公开申请：' + o.name);
       return;
     }
-    o.pub = 'pending'; saveMine(); render();
-    toastOk((st === 'reject' ? '已重新提交公开申请：' : '已提交公开申请：') + o.name + '（管理端审核通过后在广场展示）');
+    state.dlg = {type:'pubApply', idx:idx};
+    render();
+    return;
+  }
+  /* --- 管理员审核：通过 / 退回 --- */
+  if(e.target.closest('[data-pubok]')){
+    const idx = +e.target.closest('[data-pubok]').dataset.pubok;
+    const o = RESS[idx];
+    if(o && state.role === 'admin'){
+      o.pub = 'pub'; o.pubAt = o.pubAt || (todayStr() + ' ' + nowHM());
+      if(!o.pubBy) o.pubBy = o.by || '';
+      savePub(); saveMine();
+      toastOk('审核通过：《' + o.name + '》已进入平台公共资源池，全平台教师在系统资源库都能看到'); render();
+    }
+    return;
+  }
+  if(e.target.closest('[data-pubno]')){
+    const idx = +e.target.closest('[data-pubno]').dataset.pubno;
+    const o = RESS[idx];
+    if(o && state.role === 'admin'){
+      state.dlg = {type:'pubReject', idx:idx};
+      render();
+    }
     return;
   }
   if(e.target.closest('[data-reptpl]')){
