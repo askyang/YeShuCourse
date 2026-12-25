@@ -148,6 +148,12 @@
   .side-logo .mark svg{width:17px;height:17px}
   .side-logo .txt strong{display:block;font-size:13.5px;font-weight:600;letter-spacing:.3px}
   .side-logo .txt span{display:block;font-size:9.5px;color:var(--muted);letter-spacing:1.8px;margin-top:2px}
+  .side-logo .txt .ver{
+    display:inline-block;margin-left:6px;padding:1px 5px;border-radius:5px;vertical-align:1.5px;
+    font-size:9px;font-weight:600;letter-spacing:.4px;line-height:1.35;
+    color:var(--brand);background:rgba(0,48,255,.10);border:1px solid rgba(0,48,255,.22);
+  }
+  :root[data-theme="dark"] .side-logo .txt .ver{color:#aab6ff;background:rgba(92,120,255,.18);border-color:rgba(92,120,255,.34)}
 
   .workspace{
     display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -1642,7 +1648,7 @@
           <path d="M4 7.2 12 3l8 4.2v9.6L12 21l-8-4.2z"/><path d="M12 12v9"/><path d="M4 7.2 12 12l8-4.8"/>
         </svg>
       </div>
-      <div class="txt"><strong>课程管理平台</strong><span id="sideSub">CLASSMGM · 助教</span></div>
+      <div class="txt"><strong>课程管理平台<span class="ver" id="appVer" title="当前发布版本">v2.4</span></strong><span id="sideSub">CLASSMGM · 助教</span></div>
     </div>
 
     <div class="ws-wrap" id="wsWrap">
@@ -5718,17 +5724,15 @@ function applyRole(r, navigate){
   document.getElementById('wsName').textContent = R.label;
   document.getElementById('wsBtn').title = '当前：' + R.label + '（点击切换）';
   document.getElementById('sideSub').textContent = 'CLASSMGM · ' + R.short;
-  /* 管理员工作台本身就是系统工作空间：左侧不再出现工作空间切换，改由顶栏账号菜单承担 */
-  const isAdm = r === 'admin';
+  /* 左上角工作空间切换对三个角色都保留：管理员默认系统工作空间，也能从这里切到助教 / 学生视角 */
   const wsWrap = document.getElementById('wsWrap');
-  if (wsWrap) wsWrap.style.display = isAdm ? 'none' : '';
+  if (wsWrap) wsWrap.style.display = '';
   const um = document.getElementById('roleMenuTop');
-  if (um) { um.innerHTML = isAdm ? roleMenuHTML() : ''; um.classList.remove('on'); }
+  if (um) { um.innerHTML = ''; um.classList.remove('on'); }
   const ub = document.getElementById('userBox');
   if (ub) {
-    if (isAdm) ub.removeAttribute('data-toast');
-    else ub.setAttribute('data-toast', '账号菜单：个人中心 / 退出登录');
-    ub.title = isAdm ? '账号菜单：切换工作空间 / 个人中心 / 退出登录' : '账号菜单：个人中心 / 退出登录';
+    ub.setAttribute('data-toast', '账号菜单：个人中心 / 退出登录');
+    ub.title = '账号菜单：个人中心 / 退出登录';
   }
   document.getElementById('userAv').textContent = R.initial;
   document.getElementById('userName').textContent = R.name;
