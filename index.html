@@ -530,6 +530,14 @@
   .hero-fold .sp{flex:1}
   .hero-fold button{display:inline-flex;align-items:center;gap:5px}
   .hero-fold svg{width:12px;height:12px}
+  /* 管理员概览（工作台并入系统资源库后置顶的待办 + 今日课次条） */
+  .ov-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 16px 13px;border-top:1px solid var(--line)}
+  .ov-foot .lb{font-size:10.5px;letter-spacing:1.2px;color:var(--dim)}
+  .ov-slot{display:inline-flex;align-items:baseline;gap:6px;padding:4px 9px;border-radius:8px;font-size:11.5px;
+    border:1px solid var(--line);background:var(--surface-2);color:var(--text-2)}
+  .ov-slot b{font-weight:600;color:var(--text);font-size:11.5px}
+  .ov-slot i{font-style:normal;font-size:10.5px;color:var(--muted)}
+  .ov-foot .sp{flex:1}
   .a-art{position:relative;width:272px;height:150px;flex:none}
   .a-art .ring{position:absolute;border-radius:50%;border:1px solid var(--hero-soft-line)}
   .a-art .r1{width:132px;height:132px;right:78px;top:4px;border-style:dashed;opacity:.8}
@@ -1648,7 +1656,7 @@
           <path d="M4 7.2 12 3l8 4.2v9.6L12 21l-8-4.2z"/><path d="M12 12v9"/><path d="M4 7.2 12 12l8-4.8"/>
         </svg>
       </div>
-      <div class="txt"><strong>课程管理平台<span class="ver" id="appVer" title="当前发布版本">v2.4</span></strong><span id="sideSub">CLASSMGM · 助教</span></div>
+      <div class="txt"><strong>课程管理平台<span class="ver" id="appVer" title="当前发布版本">v2.5</span></strong><span id="sideSub">CLASSMGM · 助教</span></div>
     </div>
 
     <div class="ws-wrap" id="wsWrap">
@@ -1745,7 +1753,6 @@ const ico = (n, c) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 
 /* ---------------- 导航（管理员） ---------------- */
 const NAV_ADMIN = [
-  { group:'', items:[ {id:'dash', name:'工作台', icon:'dash', route:'#/dash'} ] },
   { group:'资源中心', items:[
     {id:'lib', name:'系统资源库', icon:'tree', route:'#/lib'},
     {id:'review', name:'资源广场审核', icon:'shield', route:'#/review', hot:1}
@@ -1830,7 +1837,7 @@ const ROLES = {
     nav:NAV_STUD, msg:'#/s-msg', unread:'2'
   },
   admin:{
-    label:'管理员工作空间', short:'管理员', crumb:'管理员空间', home:'dash',
+    label:'管理员工作空间', short:'管理员', crumb:'管理员空间', home:'lib',
     name:'周正杨', initial:'周', role:'管理员', sub:'david.zhou@digitwin.com',
     nav:NAV_ADMIN, msg:'#/messages', unread:'6'
   }
@@ -2020,6 +2027,48 @@ function userCell(name, sub){
 }
 
 /* ==================== 工作台 ==================== */
+/* ---------------- 管理员今日待办（工作台 / 系统资源库共用一份数据源） ---------------- */
+function adminTodoRows(){
+  const rows = [
+      ['<span class="strong">审核学员名单变更 BG-2026-0127</span><span class="sub-line">XA-2026-001 · 新增 2 人</span>','变更申请','今天 10:24',pill('待审批'),'<button class="btn-flat btn-sm" data-go="#/change">处理</button>'],
+      ['<span class="strong">试卷《控制指令与状态反馈 · 单元测验》待审核</span><span class="sub-line">提交人：孙微湖</span>','试卷管理','今天 09:40',pill('待审核'),'<button class="btn-flat btn-sm" data-go="#/paper">处理</button>'],
+      ['<span class="strong">连续缺勤预警 · 陈思远</span><span class="sub-line">连续 3 个课次未打卡</span>','学情看板','昨天 09:10',pill('待认领'),'<button class="btn-flat btn-sm" data-go="#/learn">处理</button>'],
+      ['<span class="strong">XA-2026-003 班级待配课</span><span class="sub-line">建班完成，尚未确认配课清单</span>','班级管理','12-20 16:02',pill('待配课'),'<button class="btn-flat btn-sm" data-go="#/plan">处理</button>']
+    ];
+  const pendPub = pubPending();
+  if(pendPub.length){
+    rows.unshift(['<span class="strong">资源公开申请待审核 · ' + pendPub.length + ' 份</span>' +
+      '<span class="sub-line">' + (pendPub[0].pubBy || pendPub[0].by) + ' 提交：' + pendPub[0].t + '《' + pendPub[0].name + '》</span>',
+      '资源广场审核', (pendPub[0].pubAt || '').slice(5) || '今天', pill('待审核'),
+      '<button class="btn-flat btn-sm" data-go="#/review">处理</button>']);
+  }
+  return rows;
+}
+/* 管理员概览：原管理员「工作台」并入系统资源库后，置顶在本页（今日待办 + 今日课次 + 快捷入口） */
+function adminOverviewCard(){
+  const all = adminTodoRows();
+  const rows = all.slice(0, 5);
+  const day = (DATA.week || []).find(x => x.today) || { slots: [] };
+  const pendPub = pubPending().length;
+  const hide = !!state.ovHide;
+  const tog = '<button class="btn btn-sm" data-admov="1" title="' + (hide ? '展开管理员概览' : '收起管理员概览') + '">' +
+    ico(hide ? 'play' : 'lock') + (hide ? '展开' : '收起') + '</button>';
+  const hd = '<div class="card-h"><h3>管理员概览</h3><span class="hint">今日待办 <b>' + all.length + '</b> 项' +
+    (pendPub ? ' · 公开申请待审核 <b>' + pendPub + '</b> 份' : '') +
+    ' · 今日课次 ' + day.slots.length + ' 节 · 原「工作台」已并入本页</span>' +
+    '<span style="flex:1"></span>' + tog + '</div>';
+  if(hide) return '<div class="card" style="margin-bottom:16px">' + hd + '</div>';
+  const chips = day.slots.map(s =>
+    '<span class="ov-slot"><b>' + s.t + '</b><span>' + s.n + '</span><i>' + s.m + '</i></span>').join('');
+  return '<div class="card" style="margin-bottom:16px">' + hd +
+    table([{t:'待办事项'},{t:'来源'},{t:'时间',w:'130px'},{t:'状态',w:'100px'},{t:'操作',w:'90px'}], rows) +
+    '<div class="ov-foot"><span class="lb">今日课次</span>' + chips +
+      '<span class="sp"></span>' +
+      '<a class="btn-flat btn-sm" href="#/course">课程空间 ›</a>' +
+      '<a class="btn-flat btn-sm" href="#/plan">本周完整课表 ›</a>' +
+    '</div></div>';
+}
+
 function pgDash(){
   const dayCols = DATA.week.map(d =>
     '<div class="tt-day' + (d.today ? ' today' : '') + '"><b>' + d.d + '</b>' + d.date + '</div>').join('');
@@ -2064,19 +2113,7 @@ function pgDash(){
     '<div class="c-foot">' + ico('user') + '<span>讲师 ' + c.teacher + '</span>' +
     '<span class="acts"><button class="btn btn-flat btn-sm" data-go="#/course">管理课程</button></span></div></div>').join('');
 
-  const todoRows = [
-      ['<span class="strong">审核学员名单变更 BG-2026-0127</span><span class="sub-line">XA-2026-001 · 新增 2 人</span>','变更申请','今天 10:24',pill('待审批'),'<button class="btn-flat btn-sm" data-go="#/change">处理</button>'],
-      ['<span class="strong">试卷《控制指令与状态反馈 · 单元测验》待审核</span><span class="sub-line">提交人：孙微湖</span>','试卷管理','今天 09:40',pill('待审核'),'<button class="btn-flat btn-sm" data-go="#/paper">处理</button>'],
-      ['<span class="strong">连续缺勤预警 · 陈思远</span><span class="sub-line">连续 3 个课次未打卡</span>','学情看板','昨天 09:10',pill('待认领'),'<button class="btn-flat btn-sm" data-go="#/learn">处理</button>'],
-      ['<span class="strong">XA-2026-003 班级待配课</span><span class="sub-line">建班完成，尚未确认配课清单</span>','班级管理','12-20 16:02',pill('待配课'),'<button class="btn-flat btn-sm" data-go="#/plan">处理</button>']
-    ];
-  const pendPub = pubPending();
-  if(pendPub.length){
-    todoRows.unshift(['<span class="strong">资源公开申请待审核 · ' + pendPub.length + ' 份</span>' +
-      '<span class="sub-line">' + (pendPub[0].pubBy || pendPub[0].by) + ' 提交：' + pendPub[0].t + '《' + pendPub[0].name + '》</span>',
-      '资源广场审核', (pendPub[0].pubAt || '').slice(5) || '今天', pill('待审核'),
-      '<button class="btn-flat btn-sm" data-go="#/review">处理</button>']);
-  }
+  const todoRows = adminTodoRows();
   const todo = table(
     [{t:'待办事项'},{t:'来源'},{t:'时间',w:'130px'},{t:'状态',w:'100px'},{t:'操作',w:'90px'}],
     todoRows);
@@ -3674,10 +3711,13 @@ function pgResLib(){
   const sort = state.tab.libSort || '最近更新';
   const q = (state.q || '').trim();
   const lv = state.tab.libLv || '所有课程';
-  /* 系统资源库＝平台公共资源池：平台原生资源 + 老师申请后审核通过的资源 */
+  /* 系统资源库＝平台公共资源池：平台原生资源 + 老师申请后审核通过的资源；
+     管理员点「只看我的资源」时，切到我自己上传 / 同步过来的资源（含未公开的） */
+  const mineOnly = state.role === 'admin' && state.tab.libMine === '1';
   const pool = pubPool();
-  const cntLv = l => l === '所有课程' ? pool.filter(i => i.t === '课程').length : pool.filter(i => i.t === '课程' && i.lv === l).length;
-  let list = pool.filter(i => tab === '全部' || i.t === tab)
+  const src = mineOnly ? RESS.filter(i => i.mine) : pool;
+  const cntLv = l => l === '所有课程' ? src.filter(i => i.t === '课程').length : src.filter(i => i.t === '课程' && i.lv === l).length;
+  let list = src.filter(i => tab === '全部' || i.t === tab)
     .filter(i => by === '全部' || i.by === by)
     .filter(i => !q || (i.name + i.desc + i.by + i.meta + (i.lv || '') + i.t).indexOf(q) >= 0)
     /* 级别筛选只针对课程：选了级别就只看该级别课程，未选级别则全部类型都显示 */
@@ -3686,12 +3726,12 @@ function pgResLib(){
     ? a.name.localeCompare(b.name, 'zh')
     : b.time.localeCompare(a.time));
   const mine = RESS.filter(i => i.mine).length;
-  const cntOf = t => pool.filter(i => i.t === t).length;
+  const cntOf = t => src.filter(i => i.t === t).length;
   const picked = Object.keys(state.sync || {}).filter(k => state.sync[k] && RESS[k] && !RESS[k].mine);
   const pubCnt = RESS.filter(i => i.mine && pubOf(i) === 'pub').length;
   return head({title:'系统资源库',
       sub: state.role === 'admin'
-        ? '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。资源库＝<b>平台公共资源池</b>：平台原生资源 + 老师申请后审核通过的资源。管理员的工作台本身就是<b>系统工作空间</b>，可直接维护池内全部资源；老师在「我的资源」里点「申请公开到广场」的申请，到「资源广场审核」逐条审。'
+        ? '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。资源库＝<b>平台公共资源池</b>：平台原生资源 + 老师申请后审核通过的资源。管理员可直接维护池内全部资源；老师在「我的资源」里点「申请公开到广场」的申请，到「资源广场审核」逐条审。管理员原「工作台」已并入本页：顶部「管理员概览」放今日待办、今日课次与课程空间入口，左侧菜单不再单列工作台。'
         : '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。这里只放<b>公共资源池</b>的内容：平台原生资源 + 其它老师申请后审核通过的资源。每张卡片右上角有复选框，勾选后点「同步到我的资源库」即进入自己的工作台；自己想分享的资源，在「我的资源」里点「申请公开到广场」，管理员审核通过后就进到这里，全平台老师都能用。',
       acts:'<button class="btn" data-toast="导出资源清单（UI 演示）">' + ico('upload') + '导出清单</button>' +
         '<button class="btn" data-toast="上传资源：课程 / 案例 / 数据集 / 视频 / 试题 / 3D 模型 / 预训练模型 / 镜像（UI 演示）">' + ico('plus') + '上传资源</button>' +
@@ -3703,15 +3743,20 @@ function pgResLib(){
       {lb:'本月新增', vl:'4', unit:'项', dt:'较上月 <b>+2</b>'},
       {lb:'已引用班级', vl:'6', unit:'个', dt:'累计引用 12 次'}
     ]) +
+    (state.role === 'admin' ? adminOverviewCard() : '') +
     '<div class="card" style="margin-bottom:16px"><div class="card-b" style="padding:14px 16px 13px">' +
       '<div class="rtabs" style="margin-bottom:12px">' + RES_TYPES.map(t =>
         '<button data-tab="libType" data-val="' + t + '" class="' + (t === tab ? 'on' : '') + '">' + t +
-        '<span style="opacity:.5;margin-left:5px;font-size:10px">' + (t === '全部' ? RESS.length : cntOf(t)) + '</span></button>').join('') + '</div>' +
+        '<span style="opacity:.5;margin-left:5px;font-size:10px">' + (t === '全部' ? src.length : cntOf(t)) + '</span></button>').join('') + '</div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
         searchBox('按资源名 / 级别搜索') +
         seg(['所有课程','初级','中级','高级'].map(l => ({k:l, t:l + '(' + cntLv(l) + ')'})), lv, 'libLv') +
         '<span style="margin-left:auto"></span>' +
         seg([{k:'最近更新', t:'最近更新'}, {k:'名称', t:'名称排序'}], sort, 'libSort') +
+        (state.role === 'admin'
+          ? '<button class="btn btn-sm" data-libmine="1" title="只看我自己上传或从系统资源库同步过来的资源">' +
+            ico('user') + '只看我的资源' + (mine ? '（' + mine + '）' : '') + (mineOnly ? ' · 已筛选' : '') + '</button>'
+          : '') +
         '<button class="btn btn-sm" data-toast="已按条件查询">筛选</button>' +
       '</div></div></div>' +
     '<div class="sync-bar' + (picked.length ? ' on' : '') + '">' +
@@ -5637,7 +5682,9 @@ function pgSMsg(){
 
 /* ==================== 路由 ==================== */
 const PAGES = {
-  dash:pgDash, demand:pgDemand, class:pgClass, course:pgCourse, plan:pgPlan, change:pgChange,
+  /* 管理员工作台已并入系统资源库：老链接 #/dash 直接转到资源库 */
+  dash:() => { if (state.role === 'admin') { state.dashJump = true; return ''; } return pgDash(); },
+  demand:pgDemand, class:pgClass, course:pgCourse, plan:pgPlan, change:pgChange,
   resource:pgResource, study:pgStudy, roster:pgRoster, leave:pgLeave, attend:pgAttend, inter:pgInter,
   learn:pgLearn, process:pgProcess, train:pgTrain, paper:pgPaper, exam:pgExam, assess:pgAssess,
   graduate:pgGraduate, device:pgDevice, user:pgUser, org:pgOrg, role:pgRole, log:pgLog, messages:pgMessages,
@@ -5671,6 +5718,8 @@ function restoreVals(){
 }
 function render(){
   const key = currentKey();
+  /* 管理员访问 #/dash：工作台已并入系统资源库，转过去 */
+  if(state.dashJump){ state.dashJump = false; location.hash = '#/lib'; return; }
   /* 离开课程详情即退出预览模式，避免影响其它课程 */
   if(key !== 'cd' && key !== 'a-cd' && state.preview) state.preview = false;
   view.innerHTML = PAGES[key]() + (state.rd != null && RESS[state.rd] ? rdOverlay(state.rd) : '') + dlgOverlay() + fsOverlay() + mxOverlay();
@@ -6295,6 +6344,17 @@ document.addEventListener('click', e => {
     render();
     return;
   }
+  if(e.target.closest('[data-admov]')){
+    state.ovHide = !state.ovHide;
+    try{ localStorage.setItem('cm-ovhide', state.ovHide ? '1' : '0'); }catch(err){}
+    render();
+    return;
+  }
+  if(e.target.closest('[data-libmine]')){
+    state.tab.libMine = state.tab.libMine === '1' ? '' : '1';
+    render();
+    return;
+  }
   if(e.target.closest('[data-pubapply]')){
     const idx = +e.target.closest('[data-pubapply]').dataset.pubapply;
     const o = RESS[idx];
@@ -6725,6 +6785,8 @@ let savedRole = 'asst';
 try{ savedRole = localStorage.getItem('cm-role') || 'asst'; }catch(e){}
 /* 学生资源监控本版暂不实现：默认折叠，用户可自行展开 */
 try{ state.monHide = localStorage.getItem('cm-monhide') !== '0'; }catch(e){ state.monHide = true; }
+/* 管理员概览默认展开，收起后记住 */
+try{ state.ovHide = localStorage.getItem('cm-ovhide') === '1'; }catch(e){ state.ovHide = false; }
 if (!ROLES[savedRole]) savedRole = 'asst';
 if (!location.hash || !PAGES[location.hash.replace('#/','').split('?')[0]]) {
   location.hash = '#/' + ROLES[savedRole].home;
