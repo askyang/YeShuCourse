@@ -1656,7 +1656,7 @@
           <path d="M4 7.2 12 3l8 4.2v9.6L12 21l-8-4.2z"/><path d="M12 12v9"/><path d="M4 7.2 12 12l8-4.8"/>
         </svg>
       </div>
-      <div class="txt"><strong>课程管理平台<span class="ver" id="appVer" title="当前发布版本">v2.6</span></strong><span id="sideSub">CLASSMGM · 助教</span></div>
+      <div class="txt"><strong>课程管理平台<span class="ver" id="appVer" title="当前发布版本">v2.7</span></strong><span id="sideSub">CLASSMGM · 助教</span></div>
     </div>
 
     <div class="ws-wrap" id="wsWrap">
@@ -2044,18 +2044,18 @@ function adminTodoRows(){
   }
   return rows;
 }
-/* 管理员概览：原管理员「工作台」并入系统资源库后，置顶在本页（今日待办 + 今日课次 + 快捷入口） */
+/* 待办事项卡：原管理员「工作台」并入系统资源库后置顶在本页（今日待办 + 今日课次 + 快捷入口），默认收起 */
 function adminOverviewCard(){
   const all = adminTodoRows();
   const rows = all.slice(0, 5);
   const day = (DATA.week || []).find(x => x.today) || { slots: [] };
   const pendPub = pubPending().length;
-  const hide = !!state.ovHide;
-  const tog = '<button class="btn btn-sm" data-admov="1" title="' + (hide ? '展开管理员概览' : '收起管理员概览') + '">' +
+  const hide = state.ovHide !== false;
+  const tog = '<button class="btn btn-sm" data-admov="1" title="' + (hide ? '展开待办事项' : '收起待办事项') + '">' +
     ico(hide ? 'play' : 'lock') + (hide ? '展开' : '收起') + '</button>';
-  const hd = '<div class="card-h"><h3>管理员概览</h3><span class="hint">今日待办 <b>' + all.length + '</b> 项' +
+  const hd = '<div class="card-h"><h3>待办事项</h3><span class="hint">' + all.length + ' 项待处理' +
     (pendPub ? ' · 公开申请待审核 <b>' + pendPub + '</b> 份' : '') +
-    ' · 今日课次 ' + day.slots.length + ' 节 · 原「工作台」已并入本页</span>' +
+    ' · 今日课次 ' + day.slots.length + ' 节 · 默认收起，点右侧展开</span>' +
     '<span style="flex:1"></span>' + tog + '</div>';
   if(hide) return '<div class="card" style="margin-bottom:16px">' + hd + '</div>';
   const chips = day.slots.map(s =>
@@ -3038,21 +3038,22 @@ function resCard(o){
   return function(i){
     const idx = RESS.indexOf(i);
     const isMine = !!i.mine;
-    const pickable = !!o.pick && !isMine;
+    const isStu = state.role === 'stud';
+    const isAdmin = state.role === 'admin';
+    const pickable = !!o.pick && !isMine && !isAdmin;
     const picked = pickable && !!(state.sync && state.sync[idx]);
     const canCover = !!(o.editable && isMine && !o.pick);
     const hasImg = !!i.img;
-    const box = !o.pick ? ''
+    /* 管理员没有「同步到自己资源库」这一步：卡片右上角不放勾选框 */
+    const box = (!o.pick || isAdmin) ? ''
       : isMine
       ? '<span class="pk lock" data-toast="该资源已在你的资源库（工作台）" title="已在你的资源库"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>'
       : '<span class="pk" data-pick="' + idx + '" title="勾选后可同步到我的资源库">' +
         (picked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>' : '') + '</span>';
     /* 右上角改为可见性徽标（私有 / 审核中 / 已上架 / 未通过），换封面移到卡片底部操作区 */
-    const isStu = state.role === 'stud';
-    const isAdmin = state.role === 'admin';
     const badge = isStu ? '' : pvBadge(i, !!o.pick);
     return '<article class="res-card' + (picked ? ' picked' : '') + (pickable ? ' pickable' : '') +
-        (o.pick ? ' has-pk' : '') + (badge ? ' has-ce' : '') + '" data-rd="' + idx + '" title="点开查看：' + i.name + '">' +
+        (o.pick && !isAdmin ? ' has-pk' : '') + (badge ? ' has-ce' : '') + '" data-rd="' + idx + '" title="点开查看：' + i.name + '">' +
       '<div class="rc ' + i.cv + (hasImg ? ' has-img' : '') + artMod(i) + '"' +
         (hasImg ? ' style="background-image:url(\'' + i.img + '\')"' : '') + '>' +
         artHTML(i) +
@@ -3069,9 +3070,11 @@ function resCard(o){
           : o.pick
           ? '<button class="btn-flat btn-sm" data-rd="' + idx + '">预览</button>' +
             (isAdmin ? '<button class="btn-flat btn-sm" data-editres="' + idx + '" title="管理员可直接维护该资源">编辑</button>' : '') +
-            (isMine
-              ? '<span class="tag" style="font-size:9.5px">已在资源库</span>'
-              : '<button class="btn-flat btn-sm" data-sync="' + idx + '">同步</button>')
+            (isAdmin
+              ? '<span class="tag" style="font-size:9.5px">' + (isMine ? '我的资源' : '池内资源') + '</span>'
+              : isMine
+                ? '<span class="tag" style="font-size:9.5px">已在资源库</span>'
+                : '<button class="btn-flat btn-sm" data-sync="' + idx + '">同步</button>')
           : o.editable && isMine
             ? '<button class="btn-flat btn-sm" style="padding:0 2px" data-cover="' + idx + '" title="更换封面图（上传图片）">' + ico('upload') + '</button>' +
               '<button class="btn-flat btn-sm" data-editres="' + idx + '">编辑</button>' +
@@ -3731,12 +3734,16 @@ function pgResLib(){
   const pubCnt = RESS.filter(i => i.mine && pubOf(i) === 'pub').length;
   return head({title:'系统资源库',
       sub: state.role === 'admin'
-        ? '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。资源库＝<b>平台公共资源池</b>：平台原生资源 + 老师申请后审核通过的资源。管理员可直接维护池内全部资源；老师在「我的资源」里点「申请公开到广场」的申请，到「资源广场审核」逐条审。管理员原「工作台」已并入本页：顶部「管理员概览」放今日待办、今日课次与课程空间入口，左侧菜单不再单列工作台。'
+        ? '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。资源库＝<b>平台公共资源池</b>：平台原生资源 + 老师申请后审核通过的资源。管理员可直接维护池内全部资源；老师在「我的资源」里点「申请公开到广场」的申请，到「资源广场审核」逐条审。管理员原「工作台」已并入本页：顶部「待办事项」放今日待办、今日课次与课程空间入口（默认收起，可展开并记忆），右上角主按钮为「新增资源」，新增的资源直接进入本公共池；左侧菜单不再单列工作台。'
         : '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。这里只放<b>公共资源池</b>的内容：平台原生资源 + 其它老师申请后审核通过的资源。每张卡片右上角有复选框，勾选后点「同步到我的资源库」即进入自己的工作台；自己想分享的资源，在「我的资源」里点「申请公开到广场」，管理员审核通过后就进到这里，全平台老师都能用。',
-      acts:'<button class="btn" data-toast="导出资源清单（UI 演示）">' + ico('upload') + '导出清单</button>' +
-        '<button class="btn" data-toast="上传资源：课程 / 案例 / 数据集 / 视频 / 试题 / 3D 模型 / 预训练模型 / 镜像（UI 演示）">' + ico('plus') + '上传资源</button>' +
-        '<button class="btn btn-primary" data-sync-all' + (picked.length ? '' : ' disabled style="opacity:.5;cursor:not-allowed"') + '>' +
-          ico('sync') + '同步到我的资源库' + (picked.length ? '（' + picked.length + '）' : '') + '</button>'}) +
+      /* 管理员维护整个公共池，没有「同步到自己资源库」这个动作：右上角主按钮改为「新增资源」 */
+      acts: state.role === 'admin'
+        ? '<button class="btn" data-toast="导出资源清单（UI 演示）">' + ico('upload') + '导出清单</button>' +
+          '<button class="btn btn-primary" data-go="#/new" title="新增资源：课程 / 案例 / 数据集 / 视频 / 试题 / 3D 模型 / 预训练模型">' + ico('plus') + '新增资源</button>'
+        : '<button class="btn" data-toast="导出资源清单（UI 演示）">' + ico('upload') + '导出清单</button>' +
+          '<button class="btn" data-toast="上传资源：课程 / 案例 / 数据集 / 视频 / 试题 / 3D 模型 / 预训练模型 / 镜像（UI 演示）">' + ico('plus') + '上传资源</button>' +
+          '<button class="btn btn-primary" data-sync-all' + (picked.length ? '' : ' disabled style="opacity:.5;cursor:not-allowed"') + '>' +
+            ico('sync') + '同步到我的资源库' + (picked.length ? '（' + picked.length + '）' : '') + '</button>'}) +
     /* 管理员：四个指标压成一张统计条；老师端仍用四张卡 */
     (state.role === 'admin'
       ? statBar([
@@ -3767,6 +3774,8 @@ function pgResLib(){
           : '') +
         '<button class="btn btn-sm" data-toast="已按条件查询">筛选</button>' +
       '</div></div></div>' +
+    /* 管理员在公共池里没有「同步到我的资源库」这一步：整条同步提示栏不渲染 */
+    (state.role === 'admin' ? '' :
     '<div class="sync-bar' + (picked.length ? ' on' : '') + '">' +
       (picked.length
         ? '<span>' + ico('check') + ' 已选 <b>' + picked.length + '</b> 项资源，点右上角或右侧「同步到我的资源库」即可保存到工作台</span>'
@@ -3774,10 +3783,11 @@ function pgResLib(){
       '<span class="sb-a">' +
         '<button class="btn btn-sm" data-sync-clear' + (picked.length ? '' : ' disabled style="opacity:.5"') + '>取消选择</button>' +
         '<button class="btn btn-primary btn-sm" data-sync-all' + (picked.length ? '' : ' disabled style="opacity:.5"') + '>' + ico('sync') + '同步到我的资源库' + (picked.length ? '（' + picked.length + '）' : '') + '</button>' +
-      '</span></div>' +
+      '</span></div>') +
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap">' +
       '<span style="font-size:11.5px;color:var(--muted)">共 <b style="color:var(--text-2)">' + list.length + '</b> 项 · 按' + sort + '排序 · 我的资源 ' + mine + ' 项</span>' +
-      '<span style="font-size:11px;color:var(--dim)">方框＝勾选同步（已勾选表示已在你的资源库）· 点卡片进入详情</span></div>' +
+      '<span style="font-size:11px;color:var(--dim)">' +
+        (state.role === 'admin' ? '点卡片进入详情，卡片底部可直接「编辑」维护' : '方框＝勾选同步（已勾选表示已在你的资源库）· 点卡片进入详情') + '</span></div>' +
     (list.length
       ? '<div class="res-grid">' + list.map(resCard({editable:true, pick:true})).join('') + '</div>'
       : '<div class="card"><div class="none-i"><span class="ni">' + ico('search') + '</span><div>没有匹配的资源，试试换个类型或关键词</div></div></div>');
@@ -5238,43 +5248,61 @@ function upFieldP(key, label, hint, accept){
 }
 function newCourse(){
   const idx = RESS.length, time = todayStr();
+  const isAdm = state.role === 'admin';
   RESS.push({t:'课程', name:'未命名课程',
     desc:'一句话说清这门课解决什么问题：面向哪些学员、覆盖哪些真机与仿真任务、学完能独立完成什么、按什么标准验收。点「编辑课程信息」可随时改。',
     by: ROLES[state.role].name, time:time, meta:'0 章 · 0 节', cv:'cv1', icon:'book',
-    lv:'初级', cat:'具身智能', mine:true, draft:true});
+    lv:'初级', cat:'具身智能',
+    /* 管理员新建的课程直接是公共资源池里的资源 */
+    mine: !isAdm, draft: true, pub: isAdm ? 'pub' : 'none'});
   TREES[idx] = [];
   saveTrees(); saveMine(); saveNewRes();
   state.newRes = null; state.guideOff = false; state.preview = false;
   state.tab.cdTab = '详情'; state.tab.cdNode = null; state.open = {};
-  state.cdFrom = state.role === 'admin' ? '#/dash' : 'a-dash';
-  toastOk('已新建课程草稿：按引导补齐封面、信息与目录');
+  state.cdFrom = state.role === 'admin' ? '#/lib' : 'a-dash';
+  toastOk(isAdm ? '已新建课程：已进入系统资源库公共资源池，按引导补齐封面、信息与目录' : '已新建课程草稿：按引导补齐封面、信息与目录');
   location.hash = '#/' + (state.role === 'admin' ? 'cd' : 'a-cd') + '?c=' + idx;
 }
 function newResCreate(t){
   const v = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
   const nm = v('nr-name');
   if(!nm){ toastErr('请填写资源名称'); return; }
+  const isAdm = state.role === 'admin';
   const up = (state.newRes && state.newRes.up) || {};
   const file = up.main;
   const pb = document.getElementById('nr-pub');
+  const wantPub = !isAdm && !!(pb && pb.checked);
   const idx = RESS.length;
   RESS.push({t:t, name:nm, desc: v('nr-desc') || NEW_DESC[t] || '待补充简介',
     by: ROLES[state.role].name, time: todayStr(),
     meta: v('nr-spec') || (file ? file.size : '待补充规格'),
     cv: (state.newRes && state.newRes.cv) || 'cv1', icon: (NEW_TYPES.find(x => x.t === t) || {}).ic || 'list',
-    mine:true, draft:true, pub: (pb && pb.checked) ? 'pending' : 'none', file: file ? file.n : ''});
+    /* 老师新增：先落到「我的资源」（私有草稿），勾选则同时提交公开申请；管理员新增：直接进公共资源池 */
+    mine: !isAdm, draft: true,
+    pub: isAdm ? 'pub' : (wantPub ? 'pending' : 'none'),
+    file: file ? file.n : ''});
   saveMine(); saveNewRes();
   state.newRes = null;
-  toastOk('已新增' + t + '：' + nm + '（已放入我的资源' + (pb && pb.checked ? '，并提交公开申请，等管理端审核' : '') + '）');
-  location.hash = '#/a-dash';
+  if(isAdm){
+    toastOk('已新增' + t + '：' + nm + '（已进入系统资源库公共资源池，全平台教师可见）');
+    location.hash = '#/lib';
+  }else{
+    toastOk('已新增' + t + '：' + nm + '（已放入我的资源' + (wantPub ? '，并提交公开申请，等管理端审核' : '') + '）');
+    location.hash = '#/a-dash';
+  }
 }
 function pgNewRes(){
+  const isAdm = state.role === 'admin';
+  const backRoute = isAdm ? '#/lib' : '#/a-dash';
+  const backText = isAdm ? '返回系统资源库' : '返回工作台';
+  const typeRoute = isAdm ? '#/new' : '#/a-new';
   const m = /[?&]t=([^&]+)/.exec(location.hash);
   const t = m ? decodeURIComponent(m[1]) : '';
   if(!t){
     return '<div class="a-head"><div><div class="eb">NEW RESOURCE</div><h1>新增资源</h1></div>' +
         '<div class="hello">先选类型，再填这一步需要的信息。<br>' +
-        '<span style="font-size:11.5px"><span class="ico-inl">' + ico('check') + '</span>新增后落到「我的资源」，可继续编辑与下发</span></div></div>' +
+        '<span style="font-size:11.5px"><span class="ico-inl">' + ico('check') + '</span>' +
+          (isAdm ? '管理员新增的资源直接进入系统资源库（公共资源池），全平台教师可见' : '新增后落到「我的资源」，可继续编辑与下发') + '</span></div></div>' +
       '<div class="card"><div class="card-h"><h3>选择要新增的资源类型</h3>' +
         '<span class="hint">' + NEW_TYPES.filter(x => !x.soon).length + ' 种资源可新增（镜像暂不实现）· 课程会直接生成一门可编辑的空课程</span></div>' +
         '<div class="card-b"><div class="nr-grid">' + NEW_TYPES.map(x =>
@@ -5285,13 +5313,13 @@ function pgNewRes(){
             '<span>' + x.s + '</span><em>' + x.em + '</em></button>').join('') +
         '</div></div></div>' +
       '<div class="card"><div class="card-b" style="font-size:11.5px;color:var(--muted);line-height:1.9">' +
-        '<span class="ico-inl">' + ico('lock') + '</span> 提示：课程走「新建课程 → 完善封面与目录 → 下发班级」的完整流程；其它资源创建后可在工作台点卡片继续编辑、换封面或删除。</div></div>';
+        '<span class="ico-inl">' + ico('lock') + '</span> 提示：课程走「新建课程 → 完善封面与目录 → 下发班级」的完整流程；其它资源创建后可在' + (isAdm ? '系统资源库' : '工作台') + '点卡片继续编辑、换封面或删除。</div></div>';
   }
   const meta = NEW_TYPES.find(x => x.t === t) || {s:'', em:''};
   const d = state.newRes || {cv:'cv1', up:{}};
   const cvs = ['cv1','cv2','cv3','cv4','cv5','cv6','cv7','cv8'];
   const acc = NEW_UP[t] || ['', '上传主文件（选填）'];
-  return '<a class="cd-back" href="#/a-dash">' + ico('arrow') + '返回工作台</a>' +
+  return '<a class="cd-back" href="' + backRoute + '">' + ico('arrow') + backText + '</a>' +
     '<div class="card"><div class="card-h"><h3>新增' + t + '</h3>' +
       '<span class="hint">' + meta.s + '</span></div>' +
       '<div class="card-b"><div class="nr-form">' +
@@ -5306,13 +5334,14 @@ function pgNewRes(){
           '<div class="fld"><label>简介</label><textarea id="nr-desc" rows="3">' + (NEW_DESC[t] || '') + '</textarea></div>' +
           '<div style="margin-top:4px">' + upFieldP('main', '主文件', acc[1], acc[0]) + '</div>' +
           '<div class="fld" style="margin-top:12px"><label>规格信息（选填）</label><input id="nr-spec" placeholder="' + (meta.em || '') + '"></div>' +
-          '<label class="pub-row"><input type="checkbox" id="nr-pub"' + (d.pub === 'pending' ? ' checked' : '') + '>' +
+          '<label class="pub-row"' + (isAdm ? ' style="display:none"' : '') + '><input type="checkbox" id="nr-pub"' + (d.pub === 'pending' ? ' checked' : '') + '>' +
             '<span><b>创建后申请公开到广场</b><em>勾选即提交审核；管理端通过后才在资源广场公开，其它老师可检索并挂载到自己的课程 / 实验。不勾选就是私有，只在你自己的工作台可用</em></span></label>' +
+          (isAdm ? '<div style="margin-top:12px;font-size:11.5px;color:var(--muted);line-height:1.8"><span class="ico-inl">' + ico('check') + '</span> 管理员新增的资源无需公开申请，创建后直接进入系统资源库（公共资源池），全平台教师可见。</div>' : '') +
           '<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">' +
             '<button class="btn btn-primary" data-newres-create="' + t + '">' + ico('plus') + '创建' + t + '</button>' +
-            '<a class="btn" href="#/a-new">换个类型</a>' +
-            '<a class="btn" href="#/a-dash">取消</a></div>' +
-          '<p class="up-note">创建后进入「我的资源」，可继续编辑信息、更换封面、删除，或同步 / 下发到班级。</p>' +
+            '<a class="btn" href="' + typeRoute + '">换个类型</a>' +
+            '<a class="btn" href="' + backRoute + '">取消</a></div>' +
+          '<p class="up-note">' + (isAdm ? '创建后直接进入系统资源库，可继续编辑信息、更换封面、删除。' : '创建后进入「我的资源」，可继续编辑信息、更换封面、删除，或同步 / 下发到班级。') + '</p>' +
         '</div>' +
       '</div></div></div>';
 }
@@ -5699,13 +5728,13 @@ const PAGES = {
   'a-dash':pgADash, 'a-class':pgAClass, 'a-sched':pgASched, 'a-demand':pgDemand, 'a-change':pgChange,
   'a-learn':pgLearn, 'a-leave':pgALeave, 'a-paper':pgPaper, 'a-review':pgAReview, 'a-exam':pgAExam,
   'a-assess':pgAAssess, 'a-msg':pgMessages, 'a-cd':pgCourseDetail, cd:pgCourseDetail,
-  'a-new':pgNewRes,
+  'a-new':pgNewRes, new:pgNewRes,
   's-dash':pgSDash, 's-res':pgSRes, 's-sched':pgSSched, 's-msg':pgSMsg, 's-cd':pgCourseDetail,
   lib:pgResLib, 'a-lib':pgResLib, review:pgPubReview
 };
 const NAMES = {};
 [NAV_ADMIN, NAV_ASST, NAV_STUD].forEach(nav => nav.forEach(g => g.items.forEach(i => { NAMES[i.id] = i.name; })));
-NAMES.cd = '课程详情'; NAMES['a-cd'] = '课程详情'; NAMES['s-cd'] = '课程详情'; NAMES['a-new'] = '新增资源';
+NAMES.cd = '课程详情'; NAMES['a-cd'] = '课程详情'; NAMES['s-cd'] = '课程详情'; NAMES['a-new'] = '新增资源'; NAMES.new = '新增资源';
 
 function currentKey(){
   const h = (location.hash || '#/' + ROLES[state.role].home).replace('#/', '');
@@ -6263,14 +6292,14 @@ document.addEventListener('click', e => {
   if(e.target.closest('[data-newopen]')){
     e.preventDefault();
     state.newRes = {cv:'cv1', up:{}};
-    location.hash = '#/a-new';
+    location.hash = state.role === 'admin' ? '#/new' : '#/a-new';
     return;
   }
   if(e.target.closest('[data-newtype]')){
     const t = e.target.closest('[data-newtype]').dataset.newtype;
     if(t === '课程'){ newCourse(); return; }
     state.newRes = {cv:'cv1', up:{}};
-    location.hash = '#/a-new?t=' + encodeURIComponent(t);
+    location.hash = (state.role === 'admin' ? '#/new?t=' : '#/a-new?t=') + encodeURIComponent(t);
     return;
   }
   if(e.target.closest('[data-newcv]')){
@@ -6353,7 +6382,7 @@ document.addEventListener('click', e => {
     return;
   }
   if(e.target.closest('[data-admov]')){
-    state.ovHide = !state.ovHide;
+    state.ovHide = !(state.ovHide !== false);
     try{ localStorage.setItem('cm-ovhide', state.ovHide ? '1' : '0'); }catch(err){}
     render();
     return;
@@ -6793,8 +6822,8 @@ let savedRole = 'asst';
 try{ savedRole = localStorage.getItem('cm-role') || 'asst'; }catch(e){}
 /* 学生资源监控本版暂不实现：默认折叠，用户可自行展开 */
 try{ state.monHide = localStorage.getItem('cm-monhide') !== '0'; }catch(e){ state.monHide = true; }
-/* 管理员概览默认展开，收起后记住 */
-try{ state.ovHide = localStorage.getItem('cm-ovhide') === '1'; }catch(e){ state.ovHide = false; }
+/* 待办事项卡默认收起，展开后记住 */
+try{ state.ovHide = localStorage.getItem('cm-ovhide') !== '0'; }catch(e){ state.ovHide = true; }
 if (!ROLES[savedRole]) savedRole = 'asst';
 if (!location.hash || !PAGES[location.hash.replace('#/','').split('?')[0]]) {
   location.hash = '#/' + ROLES[savedRole].home;
