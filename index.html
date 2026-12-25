@@ -318,7 +318,7 @@
   .stat.hot .vl{color:var(--orange)}
   .stat::after{content:"";position:absolute;right:-34px;top:-34px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,var(--accent-soft),transparent 68%)}
   .stat.hot::after{background:radial-gradient(circle,rgba(255,90,0,.18),transparent 68%)}
-  /* 单行统计条（学生工作台用）：四个指标压成一行 */
+  /* 单行统计条（学生工作台 / 管理员资源库用）：四个指标压成一行 */
   .statbar{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:14px;
     background:var(--surface);overflow:hidden;margin-bottom:16px}
   .sb-i{flex:1;display:flex;align-items:center;gap:10px;padding:11px 16px;min-width:0}
@@ -1656,7 +1656,7 @@
           <path d="M4 7.2 12 3l8 4.2v9.6L12 21l-8-4.2z"/><path d="M12 12v9"/><path d="M4 7.2 12 12l8-4.8"/>
         </svg>
       </div>
-      <div class="txt"><strong>课程管理平台<span class="ver" id="appVer" title="当前发布版本">v2.5</span></strong><span id="sideSub">CLASSMGM · 助教</span></div>
+      <div class="txt"><strong>课程管理平台<span class="ver" id="appVer" title="当前发布版本">v2.6</span></strong><span id="sideSub">CLASSMGM · 助教</span></div>
     </div>
 
     <div class="ws-wrap" id="wsWrap">
@@ -3737,12 +3737,20 @@ function pgResLib(){
         '<button class="btn" data-toast="上传资源：课程 / 案例 / 数据集 / 视频 / 试题 / 3D 模型 / 预训练模型 / 镜像（UI 演示）">' + ico('plus') + '上传资源</button>' +
         '<button class="btn btn-primary" data-sync-all' + (picked.length ? '' : ' disabled style="opacity:.5;cursor:not-allowed"') + '>' +
           ico('sync') + '同步到我的资源库' + (picked.length ? '（' + picked.length + '）' : '') + '</button>'}) +
-    stats([
-      {lb:'资源总量', vl:String(pool.length), unit:'项', dt:'覆盖 8 个资源类型'},
-      {lb:'我的资源', vl:String(mine), unit:'项', dt:'可编辑 / 下线 / 删除'},
-      {lb:'本月新增', vl:'4', unit:'项', dt:'较上月 <b>+2</b>'},
-      {lb:'已引用班级', vl:'6', unit:'个', dt:'累计引用 12 次'}
-    ]) +
+    /* 管理员：四个指标压成一张统计条；老师端仍用四张卡 */
+    (state.role === 'admin'
+      ? statBar([
+          {ic:'tree', lb:'资源总量', vl:String(pool.length), unit:'项', dt:'覆盖 8 个资源类型'},
+          {ic:'user', lb:'我的资源', vl:String(mine), unit:'项', dt:'可编辑 / 下线 / 删除'},
+          {ic:'plus', lb:'本月新增', vl:'4', unit:'项', dt:'较上月 <b>+2</b>'},
+          {ic:'class', lb:'已引用班级', vl:'6', unit:'个', dt:'累计引用 12 次'}
+        ])
+      : stats([
+          {lb:'资源总量', vl:String(pool.length), unit:'项', dt:'覆盖 8 个资源类型'},
+          {lb:'我的资源', vl:String(mine), unit:'项', dt:'可编辑 / 下线 / 删除'},
+          {lb:'本月新增', vl:'4', unit:'项', dt:'较上月 <b>+2</b>'},
+          {lb:'已引用班级', vl:'6', unit:'个', dt:'累计引用 12 次'}
+        ])) +
     (state.role === 'admin' ? adminOverviewCard() : '') +
     '<div class="card" style="margin-bottom:16px"><div class="card-b" style="padding:14px 16px 13px">' +
       '<div class="rtabs" style="margin-bottom:12px">' + RES_TYPES.map(t =>
