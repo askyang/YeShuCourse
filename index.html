@@ -1656,7 +1656,7 @@
           <path d="M4 7.2 12 3l8 4.2v9.6L12 21l-8-4.2z"/><path d="M12 12v9"/><path d="M4 7.2 12 12l8-4.8"/>
         </svg>
       </div>
-      <div class="txt"><strong>课程管理平台<span class="ver" id="appVer" title="当前发布版本">v2.7</span></strong><span id="sideSub">CLASSMGM · 助教</span></div>
+      <div class="txt"><strong>课程管理平台<span class="ver" id="appVer" title="当前发布版本">v2.8</span></strong><span id="sideSub">CLASSMGM · 助教</span></div>
     </div>
 
     <div class="ws-wrap" id="wsWrap">
@@ -3732,14 +3732,15 @@ function pgResLib(){
   const cntOf = t => src.filter(i => i.t === t).length;
   const picked = Object.keys(state.sync || {}).filter(k => state.sync[k] && RESS[k] && !RESS[k].mine);
   const pubCnt = RESS.filter(i => i.mine && pubOf(i) === 'pub').length;
-  return head({title:'系统资源库',
+  /* 管理员页头叫「管理员工作台」（原工作台已并入本页），资源区单独一块标题「系统资源库」；老师端页头仍是「系统资源库」 */
+  const adminActs = '<button class="btn" data-toast="导出资源清单（UI 演示）">' + ico('upload') + '导出清单</button>' +
+    '<button class="btn btn-primary" data-go="#/new" title="新增资源：课程 / 案例 / 数据集 / 视频 / 试题 / 3D 模型 / 预训练模型">' + ico('plus') + '新增资源</button>';
+  return head({title: state.role === 'admin' ? '管理员工作台' : '系统资源库',
       sub: state.role === 'admin'
-        ? '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。资源库＝<b>平台公共资源池</b>：平台原生资源 + 老师申请后审核通过的资源。管理员可直接维护池内全部资源；老师在「我的资源」里点「申请公开到广场」的申请，到「资源广场审核」逐条审。管理员原「工作台」已并入本页：顶部「待办事项」放今日待办、今日课次与课程空间入口（默认收起，可展开并记忆），右上角主按钮为「新增资源」，新增的资源直接进入本公共池；左侧菜单不再单列工作台。'
+        ? '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。本页分两块：上方是「待办事项」（今日待办、今日课次与课程空间入口，默认收起可展开并记忆）；下方是<b>系统资源库</b>——即平台公共资源池，平台原生资源 + 老师申请后审核通过的资源，管理员可直接维护池内全部资源，区块右上角可「导出清单」或「新增资源」，新增的资源直接进入本公共池。老师在「我的资源」里点「申请公开到广场」的申请，到「资源广场审核」逐条审。左侧菜单不再单列工作台。'
         : '平台统一沉淀的 8 类教学资源：课程、场景案例、数据集、视频、试题、3D 模型、预训练模型与镜像。这里只放<b>公共资源池</b>的内容：平台原生资源 + 其它老师申请后审核通过的资源。每张卡片右上角有复选框，勾选后点「同步到我的资源库」即进入自己的工作台；自己想分享的资源，在「我的资源」里点「申请公开到广场」，管理员审核通过后就进到这里，全平台老师都能用。',
-      /* 管理员维护整个公共池，没有「同步到自己资源库」这个动作：右上角主按钮改为「新增资源」 */
       acts: state.role === 'admin'
-        ? '<button class="btn" data-toast="导出资源清单（UI 演示）">' + ico('upload') + '导出清单</button>' +
-          '<button class="btn btn-primary" data-go="#/new" title="新增资源：课程 / 案例 / 数据集 / 视频 / 试题 / 3D 模型 / 预训练模型">' + ico('plus') + '新增资源</button>'
+        ? ''
         : '<button class="btn" data-toast="导出资源清单（UI 演示）">' + ico('upload') + '导出清单</button>' +
           '<button class="btn" data-toast="上传资源：课程 / 案例 / 数据集 / 视频 / 试题 / 3D 模型 / 预训练模型 / 镜像（UI 演示）">' + ico('plus') + '上传资源</button>' +
           '<button class="btn btn-primary" data-sync-all' + (picked.length ? '' : ' disabled style="opacity:.5;cursor:not-allowed"') + '>' +
@@ -3760,6 +3761,12 @@ function pgResLib(){
         ])) +
     (state.role === 'admin' ? adminOverviewCard() : '') +
     '<div class="card" style="margin-bottom:16px"><div class="card-b" style="padding:14px 16px 13px">' +
+      (state.role === 'admin'
+        ? '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 12px">' +
+            '<b style="font-size:15px;color:var(--text)">系统资源库</b>' +
+            '<span style="font-size:11.5px;color:var(--muted)">平台公共资源池 · 共 <b style="color:var(--text-2)">' + src.length + '</b> 项资源</span>' +
+            '<span style="margin-left:auto"></span>' + adminActs + '</div>'
+        : '') +
       '<div class="rtabs" style="margin-bottom:12px">' + RES_TYPES.map(t =>
         '<button data-tab="libType" data-val="' + t + '" class="' + (t === tab ? 'on' : '') + '">' + t +
         '<span style="opacity:.5;margin-left:5px;font-size:10px">' + (t === '全部' ? src.length : cntOf(t)) + '</span></button>').join('') + '</div>' +
@@ -5772,7 +5779,8 @@ function render(){
   document.querySelectorAll('.nav-item').forEach(a => {
     a.classList.toggle('on', a.dataset.route === '#/' + navKey);
   });
-  const crumbName = NAMES[key] || '工作台';
+  /* 管理员的 #/lib 既是工作台也是系统资源库：面包屑按角色分开叫 */
+  const crumbName = (state.role === 'admin' && navKey === 'lib') ? '管理员工作台' : (NAMES[key] || '工作台');
   const crumb = document.getElementById('crumb');
   if (crumb) crumb.innerHTML = '<b>' + ROLES[state.role].crumb + '</b><span class="sep">/</span><span class="cur">' + crumbName + '</span>';
 }
