@@ -1,3 +1,6 @@
 Thumbs.db
 .DS_Store
 *.zip
+
+# 功能说明与功能清单文档只在本地交付，不随仓库公开发布
+docx/
